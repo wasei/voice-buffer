@@ -128,7 +128,7 @@
       <div class="interim" id="interim"></div>
       <textarea id="buf" placeholder="挿入に失敗した文だけがここに残ります。"></textarea>
       <div class="row">
-        <button id="toggle">開始</button>
+        <button id="toggle"><span style="color:#c0392b">●</span> 開始</button>
         <button class="sub" id="insert">フォーカス先に挿入</button>
         <button class="sub" id="copy">コピー</button>
         <button class="sub" id="clear">クリア</button>
@@ -402,7 +402,7 @@
     running = false;
     rapidEndCount = 0;
     if (watchdog) { clearInterval(watchdog); watchdog = null; }
-    $("toggle").textContent = "開始";
+    $("toggle").innerHTML = '<span style="color:#c0392b">●</span> 開始';
     $("toggle").className = "";
     if (recognition) { try { recognition.stop(); } catch (e) {} }
     if (typeof reason === "string" && reason) {
@@ -431,7 +431,7 @@
     watchdog = setInterval(checkLimits, 2000);
     pill.style.display = "block";
     pill.textContent = "録音中";
-    $("toggle").textContent = "停止";
+    $("toggle").innerHTML = "■ 停止";
     $("toggle").className = "rec";
     playSound("start");
     start();
