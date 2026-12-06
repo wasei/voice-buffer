@@ -28,11 +28,40 @@ chrome.action.onClicked.addListener((tab) => {
 // shows it directly in the right-click menu instead of nesting it under
 // an extension submenu. The insurance-buffer panel is NOT here — it is
 // opened only from the toolbar icon (chrome.action above).
+//
+// The item's label toggles with the recording state of the tab the menu
+// is used in: 開始 while stopped, 終了 while recording. The menu itself
+// is global (one item for the whole browser), so the background tracks
+// the state per tab and rewrites the title when the active tab changes,
+// when a tab reports a state change, and when the menu is shown.
+const tabRecording = new Map();
+let menuTabId = null; // tab whose state the label currently reflects
+
+function refreshMenuTitle() {
+  if (menuTabId == null) return;
+  const recording = tabRecording.get(menuTabId) === true;
+  chrome.contextMenus.update(
+    "voice-input-toggle",
+    { title: recording ? "ボイス入力を終了" : "ボイス入力を開始" },
+    () => { void chrome.runtime.lastError; }
+  );
+  if (chrome.contextMenus.refresh) {
+    try { chrome.contextMenus.refresh(); } catch (e) {}
+  }
+}
+
+async function syncToActiveTab() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (tab) { menuTabId = tab.id; refreshMenuTitle(); }
+  } catch (e) {}
+}
+
 function createMenu() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "voice-input-toggle",
-      title: "ボイス入力を開始／停止",
+      title: "ボイス入力を開始",
       contexts: ["editable", "page", "selection"]
     });
     // The toolbar icon's own right-click menu gets a clearly named
@@ -57,11 +86,28 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
-chrome.runtime.onMessage.addListener((msg) => {
+chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg && msg.type === "voice-buffer-open-options") {
     chrome.runtime.openOptionsPage();
+  } else if (msg && msg.type === "voice-buffer-state" && sender && sender.tab) {
+    tabRecording.set(sender.tab.id, msg.recording === true);
+    // Only the tab in front decides the label; other tabs' changes are
+    // picked up when they become active or when the menu is shown.
+    if (sender.tab.id === menuTabId) refreshMenuTitle();
+    else syncToActiveTab();
   }
 });
+
+chrome.tabs.onActivated.addListener((info) => {
+  menuTabId = info.tabId;
+  refreshMenuTitle();
+});
+chrome.tabs.onRemoved.addListener((tabId) => { tabRecording.delete(tabId); });
+if (chrome.contextMenus.onShown) {
+  chrome.contextMenus.onShown.addListener((info, tab) => {
+    if (tab && tab.id != null) { menuTabId = tab.id; refreshMenuTitle(); }
+  });
+}
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle-dictation") return;

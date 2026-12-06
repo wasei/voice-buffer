@@ -294,6 +294,12 @@
   // ---------- Speech recognition ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function setStatus(s) { stEl.textContent = s; }
+  // Keep the background (and its right-click menu label) in sync with
+  // the recording state: the menu reads 開始 while stopped and 終了
+  // while recording.
+  function notifyState() {
+    try { chrome.runtime.sendMessage({ type: "voice-buffer-state", recording: running }); } catch (e) {}
+  }
   function start() {
     if (!SR) { setStatus("SpeechRecognition not supported"); return; }
     if (recognition) { try { recognition.stop(); } catch (e) {} }
@@ -414,6 +420,7 @@
       bufferText = ""; bufEl.value = ""; saveDraft();
     }
     if (wasRunning) playSound("stop");
+    notifyState();
   }
   function toggleRecording() {
     if (running) { stop(); return; }
@@ -428,6 +435,7 @@
     $("toggle").className = "rec";
     playSound("start");
     start();
+    notifyState();
   }
   $("toggle").addEventListener("click", toggleRecording);
   $("opts").addEventListener("click", () => {
@@ -455,4 +463,5 @@
       toggleRecording();
     }
   });
+  notifyState(); // announce the fresh (stopped) state for this tab
 })();
