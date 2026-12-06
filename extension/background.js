@@ -76,15 +76,11 @@ function createMenu() {
       title: "ボイス入力を開始",
       contexts: ["editable", "page", "selection"]
     });
-    // The toolbar icon's own right-click menu gets a clearly named
-    // settings item. Chrome's built-in entry there is just "Options",
-    // which does not say whose options they are; this one does.
-    // (Separate "action" context, so the page menu above stays single.)
-    chrome.contextMenus.create({
-      id: "voice-buffer-options",
-      title: "Voice Buffer の設定",
-      contexts: ["action"]
-    });
+    // Note: no custom settings item here. Chrome adds its own "Options"
+    // entry to the toolbar icon's menu and it cannot be renamed; a
+    // second, clearer-named item that opens the same page just looks
+    // duplicated, so the built-in one alone is kept. (The panel still
+    // has its own 設定 button.)
   });
 }
 chrome.runtime.onInstalled.addListener(createMenu);
@@ -93,8 +89,6 @@ chrome.runtime.onStartup.addListener(createMenu);
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "voice-input-toggle") {
     sendOrInject(tab && tab.id, { type: "voice-buffer-toggle-recording" });
-  } else if (info.menuItemId === "voice-buffer-options") {
-    chrome.runtime.openOptionsPage();
   }
 });
 
