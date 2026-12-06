@@ -30,7 +30,10 @@ chrome.action.onClicked.addListener((tab) => {
 // opened only from the toolbar icon (chrome.action above).
 //
 // The item's label toggles with the recording state of the tab the menu
-// is used in: 開始 while stopped, 終了 while recording. The menu itself
+// is used in: 開始 while stopped, 終了 while recording. The symbol in
+// the title (● / ■, matching the panel button) is a workaround: Chrome
+// always draws the extension's fixed manifest icon next to the item
+// and offers no API to change that icon per state. The menu itself
 // is global (one item for the whole browser), so the background tracks
 // the state per tab and rewrites the title when the active tab changes,
 // when a tab reports a state change, and when the menu is shown.
@@ -42,7 +45,7 @@ function refreshMenuTitle() {
   const recording = tabRecording.get(menuTabId) === true;
   chrome.contextMenus.update(
     "voice-input-toggle",
-    { title: recording ? "ボイス入力を終了" : "ボイス入力を開始" },
+    { title: recording ? "■ ボイス入力を終了" : "● ボイス入力を開始" },
     () => { void chrome.runtime.lastError; }
   );
   if (chrome.contextMenus.refresh) {
@@ -73,7 +76,7 @@ function createMenu() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "voice-input-toggle",
-      title: "ボイス入力を開始",
+      title: "● ボイス入力を開始",
       contexts: ["editable", "page", "selection"]
     });
     // Note: no custom settings item here. Chrome adds its own "Options"
