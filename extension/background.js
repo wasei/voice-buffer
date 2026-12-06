@@ -57,6 +57,18 @@ async function syncToActiveTab() {
   } catch (e) {}
 }
 
+// The toolbar icon mirrors the state per tab: blue mic while stopped,
+// red mic while recording, so the state is visible without any menu.
+const ICON_BLUE = { 16: "icons/icon16.png", 32: "icons/icon32.png", 48: "icons/icon48.png", 128: "icons/icon128.png" };
+const ICON_RED = { 16: "icons/icon-red16.png", 32: "icons/icon-red32.png", 48: "icons/icon-red48.png", 128: "icons/icon-red128.png" };
+function refreshTabIcon(tabId) {
+  const recording = tabRecording.get(tabId) === true;
+  try {
+    chrome.action.setIcon({ tabId, path: recording ? ICON_RED : ICON_BLUE },
+      () => { void chrome.runtime.lastError; });
+  } catch (e) {}
+}
+
 function createMenu() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
@@ -91,6 +103,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     chrome.runtime.openOptionsPage();
   } else if (msg && msg.type === "voice-buffer-state" && sender && sender.tab) {
     tabRecording.set(sender.tab.id, msg.recording === true);
+    refreshTabIcon(sender.tab.id);
     // Only the tab in front decides the label; other tabs' changes are
     // picked up when they become active or when the menu is shown.
     if (sender.tab.id === menuTabId) refreshMenuTitle();
